@@ -25,14 +25,31 @@ export default async function handler(req, res) {
     const admins = Array.isArray(ch.admins) ? ch.admins : [];
     // yalnızca kanalın sahibi / yöneticileri bildirim tetikleyebilir
     if (ch.owner !== senderUid && !admins.includes(senderUid)) return res.status(403).json({ error: 'İzin yok.' });
-    const post = await db.doc(`channels/${channelId}/posts/${postId}`).get();
-    if (!post.exists || post.data().uid !== senderUid) return res.status(403).json({ error: 'İzin yok.' });
+    // yeni düzen: kanal paylaşımları chats/ch_<kanal>/messages altında (tüm mesaj türleri); eski: channels/<kanal>/posts
+    let text = '';
+    let kind = 'text';
+    let created = 0;
+    const msg = await db.doc(`chats/ch_${channelId}/messages/${postId}`).get();
+    if (msg.exists) {
+      const d = msg.data();
+      if (d.senderUid !== senderUid) return res.status(403).json({ error: 'İzin yok.' });
+      created = d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now();
+      kind = String(d.type || 'text');
+      text = String(d.text || d.question || '').trim();
+    } else {
+      const post = await db.doc(`channels/${channelId}/posts/${postId}`).get();
+      if (!post.exists || post.data().uid !== senderUid) return res.status(403).json({ error: 'İzin yok.' });
+      created = post.data().createdAt || 0;
+      text = String(post.data().text || '').trim();
+      kind = post.data().image ? 'image' : 'text';
+    }
     // yalnızca yeni (son 10 dk) paylaşım için
-    if (Date.now() - (post.data().createdAt || 0) > 10 * 60 * 1000 + 60000) return res.status(200).json({ success: false, reason: 'old' });
+    if (Date.now() - created > 10 * 60 * 1000 + 60000) return res.status(200).json({ success: false, reason: 'old' });
 
     const title = String(ch.name || 'Kanal').slice(0, 100);
-    const text = String(post.data().text || '').trim();
-    const body = (text ? text : 'Fotoğraf').slice(0, 120);
+    const labels = { image: 'Fotoğraf', video: 'Video', audio: 'Sesli mesaj', poll: 'Anket', location: 'Konum', contact: 'Kişi', document: 'Belge' };
+    const label = labels[kind] || 'Yeni paylaşım';
+    const body = (kind === 'poll' ? (label + (text ? ': ' + text : '')) : (text ? text : label)).slice(0, 120);
 
     const subs = await db.collection('users').where('channelFollows', 'array-contains', channelId).limit(500).get();
     let sent = 0;
