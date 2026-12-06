@@ -2,6 +2,18 @@ import { admin, ID_RE, deliverPush } from './_push.js';
 
 // İşletme hesabı otomatik cevabı: karşılama (14 günde bir) ve uzakta (günde bir) mesajı.
 // Mesajı gönderen kişinin uygulaması çağırır; mesaj işletme hesabı adına sunucuda yazılır.
+// Mesai içinde mi? (Türkiye saati; yalnız "sadece mesai dışında" açıksa)
+function withinHours(biz) {
+  if (biz.awayOutside !== true) return false;
+  const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const a = toMin(biz.from), b = toMin(biz.to);
+  if (a === null || b === null) return false;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const h = +parts.find((p) => p.type === 'hour').value % 24, mi = +parts.find((p) => p.type === 'minute').value;
+  const cur = h * 60 + mi;
+  return a <= b ? (cur >= a && cur < b) : (cur >= a || cur < b);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Yalnızca POST kabul edilir.' });
 
@@ -38,7 +50,7 @@ export default async function handler(req, res) {
   let kind = '';
   if (biz.greetOn === true && typeof biz.greet === 'string' && biz.greet.trim() && !(auto.greetAt > now - 14 * 86400000)) {
     text = biz.greet.trim(); kind = 'greetAt';
-  } else if (biz.awayOn === true && typeof biz.away === 'string' && biz.away.trim() && !(auto.awayAt > now - 86400000)) {
+  } else if (biz.awayOn === true && typeof biz.away === 'string' && biz.away.trim() && !(auto.awayAt > now - 86400000) && !withinHours(biz)) {
     text = biz.away.trim(); kind = 'awayAt';
   }
   if (!text) return res.status(200).json({ sent: 0 });
