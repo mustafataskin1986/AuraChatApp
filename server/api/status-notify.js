@@ -28,12 +28,16 @@ export default async function handler(req, res) {
     const name = String(sd.name || sd.displayName || 'AuraChat').slice(0, 100);
     const senderBlocked = Array.isArray(sd.blockedUids) ? sd.blockedUids : [];
 
+    // gizlilik: yalnızca seçilen kitleye (audMode 'list') bildirim gider
+    const audList = st.data().audMode === 'list' && Array.isArray(st.data().aud) ? st.data().aud : null;
+
     const subs = await db.collection('users').where('statusNotifUids', 'array-contains', senderUid).limit(500).get();
     let sent = 0;
     await Promise.all(subs.docs.map(async (doc) => {
       const u = doc.data();
       const uid = doc.id;
       if (uid === senderUid) return;
+      if (audList && !audList.includes(uid)) return;
       const blocked = Array.isArray(u.blockedUids) ? u.blockedUids : [];
       if (blocked.includes(senderUid) || senderBlocked.includes(uid)) return;
       const token = u.fcmToken || u.fcm_token || u.pushToken;
