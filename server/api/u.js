@@ -26,9 +26,15 @@ a{display:inline-block;background:#22c55e;color:#04210f;text-decoration:none;fon
 </style></head><body><div class="c">
 <h1>AuraChat'te sohbet et</h1>
 <p>Bu bağlantı bir AuraChat profiline ait. AuraChat yüklüyse uygulama otomatik açılır.</p>
-<a id="open" href="${intent}">AuraChat'te aç</a>
+<a id="open" href="${intent}" style="display:none">AuraChat'te aç</a>
 </div>
 <script>
-${u ? `setTimeout(function(){ location.href = ${JSON.stringify(intent)}; }, 250);` : ''}
+var btn = document.getElementById('open');
+${u ? `setTimeout(function(){ location.href = ${JSON.stringify(intent)}; }, 250);
+// uygulama açıldıysa sayfa arka plana geçer; hâlâ görünürse (uygulama yok / tarayıcı engelledi) düğme gösterilir
+var shown = false;
+function showBtn(){ if (!shown && !document.hidden) { shown = true; btn.style.display = 'inline-block'; } }
+document.addEventListener('visibilitychange', function(){ if (document.hidden) shown = true; });
+setTimeout(showBtn, 2200);` : `btn.style.display = 'inline-block';`}
 </script></body></html>`);
 };
