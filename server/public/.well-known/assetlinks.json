@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.aurachat",
+    "sha256_cert_fingerprints": ["20:21:E2:4D:AF:5C:35:66:84:C9:F9:97:F6:DE:B6:6B:76:DA:2E:23:8F:A2:85:99:53:4A:69:A9:89:FA:B9:5A"]
+  }
+}]
