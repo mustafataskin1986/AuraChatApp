@@ -55,6 +55,7 @@ export default async function handler(req, res) {
           phone: u.phone || '',
           platform: u.platform || '',
           hasToken: !!tokenOf(u),
+          prefs: u.appPrefs || null,
           lastSeen: (pres[d.id] && pres[d.id].online === true) ? Date.now() : Math.max(ms(pres[d.id] && pres[d.id].lastSeen), ms(u.lastTokenUpdate), 0) || ms(u.lastSeen),
         };
       }).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
@@ -65,6 +66,18 @@ export default async function handler(req, res) {
       const snap = await db.collection('reports').orderBy('at', 'desc').limit(300).get();
       const reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       return res.status(200).json({ reports });
+    }
+
+    if (action === 'problems') {
+      const snap = await db.collection('problems').orderBy('at', 'desc').limit(300).get();
+      return res.status(200).json({ problems: snap.docs.map((d) => ({ id: d.id, ...d.data() })) });
+    }
+
+    if (action === 'problemDone') {
+      const id = String((req.body || {}).id || '');
+      if (!id) return res.status(400).json({ error: 'Kayıt yok.' });
+      await db.collection('problems').doc(id).delete();
+      return res.status(200).json({ ok: true });
     }
 
     if (action === 'reportDone') {
