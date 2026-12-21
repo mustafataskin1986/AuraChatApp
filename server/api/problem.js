@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       if (tokens.length) {
         await admin.messaging().sendEachForMulticast({
           tokens,
-          data: { kind: 'admin', title: 'Yeni sorun bildirimi', body: `${name || 'Bir kullanıcı'}: ${text}`.slice(0, 200) },
+          data: { kind: 'admin', open: 'problems', title: 'Yeni sorun bildirimi', body: `${name || 'Bir kullanıcı'}: ${text}`.slice(0, 200) },
           android: { priority: 'high', ttl: 86400000 },
         });
       }
