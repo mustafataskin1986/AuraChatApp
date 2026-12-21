@@ -76,8 +76,29 @@ export default async function handler(req, res) {
     if (action === 'problemDone') {
       const id = String((req.body || {}).id || '');
       if (!id) return res.status(400).json({ error: 'Kayıt yok.' });
-      await db.collection('problems').doc(id).delete();
-      return res.status(200).json({ ok: true });
+      const note = String((req.body || {}).note || '').trim().slice(0, 200);
+      const ref = db.collection('problems').doc(id);
+      const pd = await ref.get();
+      await ref.delete();
+      // sorunu bildiren kişiye "çözüldü" bildirimi
+      let notified = false;
+      try {
+        const by = pd.exists ? String(pd.get('by') || '') : '';
+        if (by) {
+          const ud = await db.collection('users').doc(by).get();
+          const t = ud.exists ? tokenOf(ud.data()) : '';
+          if (t) {
+            const snip = String(pd.get('text') || '').replace(/\s+/g, ' ').slice(0, 80);
+            await admin.messaging().send({
+              token: t,
+              data: { kind: 'admin', title: 'Sorunun çözüldü', body: note || `Bildirdiğin sorun çözüldü: "${snip}". Bildirdiğin için teşekkürler!` },
+              android: { priority: 'high', ttl: 86400000 },
+            });
+            notified = true;
+          }
+        }
+      } catch (e) { /* bildirim gitmese de kayıt silindi */ }
+      return res.status(200).json({ ok: true, notified });
     }
 
     if (action === 'reportDone') {
