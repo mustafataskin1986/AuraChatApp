@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'users') {
       const snap = await db.collection('users').limit(3000).get();
-      // gerçek "son görülme": presence koleksiyonu (uygulama açıkken güncellenir); yoksa son token yenileme
+      // gerçek "son görülme": presence koleksiyonu (uygulama açıkken her 10 sn güncellenir). online=true ama 60 sn'den eski ise uygulama kapanmış demektir (kapanışta false yazılamadı), o zaman "şimdi" sayılmaz; yoksa son token yenileme
       const presSnap = await db.collection('presence').limit(3000).get();
       const pres = {};
       presSnap.docs.forEach((p) => { pres[p.id] = p.data(); });
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
           platform: u.platform || '',
           hasToken: !!tokenOf(u),
           prefs: u.appPrefs || null,
-          lastSeen: (pres[d.id] && pres[d.id].online === true) ? Date.now() : Math.max(ms(pres[d.id] && pres[d.id].lastSeen), ms(u.lastTokenUpdate), 0) || ms(u.lastSeen),
+          lastSeen: (pres[d.id] && pres[d.id].online === true && Date.now() - ms(pres[d.id].lastSeen) < 60000) ? Date.now() : Math.max(ms(pres[d.id] && pres[d.id].lastSeen), ms(u.lastTokenUpdate), 0) || ms(u.lastSeen),
         };
       }).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
       return res.status(200).json({ users });
