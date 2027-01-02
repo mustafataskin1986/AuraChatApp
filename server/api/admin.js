@@ -46,13 +46,16 @@ export default async function handler(req, res) {
       const presSnap = await db.collection('presence').limit(3000).get();
       const pres = {};
       presSnap.docs.forEach((p) => { pres[p.id] = p.data(); });
+      const privSnap = await db.collection('userPrivate').limit(3000).get();
+      const priv = {};
+      privSnap.docs.forEach((p) => { priv[p.id] = p.data(); });
       const users = snap.docs.map((d) => {
         const u = d.data();
         return {
           uid: d.id,
           name: u.name || '',
-          email: u.email || '',
-          phone: u.phone || '',
+          email: (priv[d.id] && priv[d.id].email) || u.email || '',
+          phone: (priv[d.id] && priv[d.id].phone) || u.phone || '',
           platform: u.platform || '',
           hasToken: !!tokenOf(u),
           prefs: u.appPrefs || null,
