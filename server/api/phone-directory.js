@@ -98,11 +98,13 @@ export default async function handler(req, res) {
         const mail = typeof u.email === 'string' ? u.email : '';
         if (!phone && !mail) continue;
         batch.set(db.doc(`userPrivate/${d.id}`), { phone, phoneKey: key10(phone), email: mail, updatedAt: FV.serverTimestamp() }, { merge: true });
+        // purge: true ise açık profildeki numara/e-posta silinir (özel alana aynı grupta yazıldığı için kayıp olmaz)
+        if (body.purge === true) batch.update(d.ref, { phone: FV.delete(), email: FV.delete() });
         n++; inBatch++;
         if (inBatch >= 400) { await batch.commit(); batch = db.batch(); inBatch = 0; }
       }
       if (inBatch) await batch.commit();
-      return res.status(200).json({ migrated: n });
+      return res.status(200).json({ migrated: n, purged: body.purge === true });
     }
 
     return res.status(400).json({ error: 'Bilinmeyen işlem.' });
